@@ -1,0 +1,35 @@
+name: Publish
+
+# Runs only by hand. Nothing here runs on a push or a tag. Check the version and the changelog first.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type the version you are publishing (it must match the package version)
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: The version matches
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: test "$(node -p "require('./package.json').version")" = "$CONFIRM"
+      # Trusted publishing: the package on npmjs.com (Settings, Trusted publisher) names this repository and workflow.
+      - run: npm publish --access public --provenance

@@ -1,0 +1,84 @@
+{
+  "name": "@shrinkee/sdk",
+  "version": "1.0.0",
+  "description": "Official JavaScript SDK and command line tool for the Shrinkee image API. Compress, convert, and resize images.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kodee-systems/shrinkee-js.git"
+  },
+  "homepage": "https://shrinkee.com/docs/sdk/node",
+  "bugs": {
+    "url": "https://github.com/kodee-systems/shrinkee-js/issues"
+  },
+  "keywords": [
+    "shrinkee",
+    "image optimization",
+    "image compression",
+    "image conversion",
+    "image resize",
+    "webp",
+    "avif",
+    "jpeg",
+    "png",
+    "heic",
+    "cli",
+    "api",
+    "sdk"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "shrinkee": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js",
+      "default": "./dist/browser.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10",
+    "@types/node": "^24.9.1",
+    "@vitest/coverage-v8": "^4.1.7",
+    "eslint": "^10",
+    "eslint-config-prettier": "^10",
+    "globals": "^16",
+    "prettier": "^3.10.3",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8",
+    "vitest": "^4.1.7"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1"
+  }
+}
