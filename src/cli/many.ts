@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { mkdir, stat } from "node:fs/promises";
-import { basename, dirname } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { isFatalApiError } from "../errors.js";
 import type { ShrinkeeClient } from "../node-client.js";
 import type { ManyInput, ManyOptions, ManyResult } from "../process-many.js";
@@ -25,6 +25,12 @@ export type ManyRun = {
   options: ManyOptions;
 };
 
+/** Windows and macOS keep one file for names that differ only in case. */
+function targetKey(target: string): string {
+  const path = resolve(target);
+  return process.platform === "linux" ? path : path.toLowerCase();
+}
+
 /** Runs the files through the API, stopping cleanly on Ctrl+C. */
 export async function executeCliMany(run: ManyRun): Promise<number> {
   const controller = new AbortController();
@@ -46,18 +52,39 @@ async function processFiles(run: ManyRun, signal: AbortSignal): Promise<number> 
   const interactive = process.stderr.isTTY === true && !run.quiet && !run.json;
   const perFile = process.stdout.isTTY !== true && !run.quiet && !run.json;
   let fatal = false;
+  /** Each output of this run, and the input it is for. */
+  const claimed = new Map<string, string>();
+  const sameName: string[] = [];
 
   const showProgress = () => {
     if (interactive) process.stderr.write(`\r${tally.progressLine()}`);
   };
 
-  /** The files still to send: an output that exists is skipped unless `--overwrite` is set. */
+  /**
+   * The files still to send. An output that exists is skipped unless `--overwrite` is set, and a file
+   * whose output another file has is not sent, so that no paid result overwrites another.
+   */
   async function* feed(): AsyncGenerator<ManyInput> {
     for await (const planned of planInputs(run.positionals, run.recursive)) {
       if (signal.aborted) return;
       tally.seen += 1;
       const contentType = predictedContentType(planned.inputPath, run.options.params.format);
-      if (!run.overwrite && existsSync(plannedTarget(planned, run, contentType))) {
+      const target = plannedTarget(planned, run, contentType);
+      const key = targetKey(target);
+      const other = claimed.get(key);
+      if (other === planned.inputPath) {
+        // The same file, named twice.
+        tally.seen -= 1;
+        continue;
+      }
+      claimed.set(key, other ?? planned.inputPath);
+      if (other !== undefined) {
+        tally.fail("OUTPUT_NAME_CONFLICT", planned.inputPath);
+        tally.done += 1;
+        sameName.push(`${planned.inputPath} has the same output as ${other}: ${target}`);
+        if (perFile) console.log(`failed ${planned.inputPath} OUTPUT_NAME_CONFLICT`);
+        showProgress();
+      } else if (!run.overwrite && existsSync(target)) {
         tally.skippedExisting += 1;
         tally.done += 1;
         if (perFile) console.log(`skipped ${planned.inputPath}`);
@@ -115,6 +142,9 @@ async function processFiles(run: ManyRun, signal: AbortSignal): Promise<number> 
   }
 
   if (interactive) process.stderr.write("\n");
+  if (sameName.length > 0) {
+    console.error(`Not sent, rename one of each pair:\n  ${sameName.slice(0, 10).join("\n  ")}`);
+  }
   const summary = tally.summary(run.dryRun);
   if (run.json) console.log(JSON.stringify(summary));
   else printSummary(summary);

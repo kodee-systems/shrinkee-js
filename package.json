@@ -1,6 +1,6 @@
 {
   "name": "@shrinkee/sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official JavaScript SDK and command line tool for the Shrinkee image API. Compress, convert, and resize images.",
   "license": "MIT",
   "type": "module",

@@ -24,6 +24,54 @@ function error(res: ServerResponse, status: number, code: string) {
 }
 
 describe("shrinkee many files", () => {
+  it.each([[[]], [["--dry-run"]]])(
+    "does not send a file whose output another file of the run has %j",
+    async (extra) => {
+      const output = captureConsole();
+      const dir = temporaryFolder("shrinkee-clisame-");
+      const root = join(dir, "photos");
+      mkdirSync(root);
+      for (const name of ["a.jpg", "a.png", "b.png"]) writeFileSync(join(root, name), Buffer.from([1]));
+      const out = join(dir, "out");
+      let requests = 0;
+      const url = await listen(async (req, res) => {
+        await drain(req);
+        requests += 1;
+        image(res);
+      });
+      const flags = ["--format", "webp", "--out", out, "--token", TOKEN, "--base-url", url, "--json"];
+
+      const code = await run(["optimize", root, ...flags, ...extra]);
+
+      const summary = JSON.parse(output.logs.at(-1) ?? "");
+      const sends = extra.length === 0;
+      expect(code).toBe(1);
+      expect(requests).toBe(sends ? 2 : 0);
+      expect(sends ? summary.ok : summary.wouldSend).toBe(2);
+      expect(summary.failures).toEqual([
+        { code: "OUTPUT_NAME_CONFLICT", count: 1, paths: [expect.stringMatching(/a\.(jpg|png)$/)] },
+      ]);
+    },
+  );
+
+  it("sends a file named twice only once", async () => {
+    captureConsole();
+    const dir = temporaryFolder("shrinkee-clitwice-");
+    const file = join(dir, "a.jpg");
+    writeFileSync(file, Buffer.from([1]));
+    let requests = 0;
+    const url = await listen(async (req, res) => {
+      await drain(req);
+      requests += 1;
+      image(res);
+    });
+
+    const code = await run(["optimize", file, file, "--out", join(dir, "out"), "--token", TOKEN, "--base-url", url]);
+
+    expect(code).toBe(0);
+    expect(requests).toBe(1);
+  });
+
   it("processes three files instead of only the first", async () => {
     captureConsole();
     const dir = temporaryFolder("shrinkee-cli3-");

@@ -19,6 +19,7 @@ Inputs may be files, directories, or quoted glob patterns (* ? **).
 --out <dir> is required for more than one input or any directory.
 One file and no --out writes next to that file. Each image is its own request.
 Skipped files (output already exists) are not sent. --overwrite sends them again.
+Of files with the same output name, such as a.jpg and a.png with --format, only one is sent.
 Limits: https://shrinkee.com/docs/api/limits
 
 The API key is read from --token, then SHRINKEE_API_KEY, then the stored config.

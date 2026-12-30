@@ -113,7 +113,7 @@ The snippet needs `readFile` from `node:fs/promises`.
 
 ### Process a whole folder
 
-A failed image doesn't stop the others. Only a 401, a 402, or `DAILY_CAP_REACHED` stops the run.
+A failed image doesn't stop the others. Only a 401, 402, or 403, or `DAILY_CAP_REACHED` stops the run.
 
 ```js
 const entries = await readdir("photos", { withFileTypes: true });
@@ -135,7 +135,7 @@ for await (const item of run) {
 }
 ```
 
-The snippet needs `mkdir`, `readdir`, and `writeFile` from `node:fs/promises`, and `path` from `node:path`.
+Files that differ only in the extension get the same output name here, so add something to the name if your folder has such pairs. The snippet needs `mkdir`, `readdir`, and `writeFile` from `node:fs/promises`, and `path` from `node:path`.
 
 ### Optimize uploads
 
@@ -287,7 +287,7 @@ await client.optimize({ file: "photo.jpg", format: "webp", idempotencyKey: "prod
 ```
 
 - You pay only when an image gets smaller, is converted, or is resized. Failed images and returned originals are free.
-- `processMany` doesn't start new files after a 401, a 402, or `DAILY_CAP_REACHED`. The remaining files come back with the code `ABORTED_AFTER_FATAL` and aren't billed.
+- `processMany` doesn't start new files after a 401, 402, or 403, or `DAILY_CAP_REACHED`. The remaining files come back with the code `ABORTED_AFTER_FATAL` and aren't billed.
 
 ## Limits
 
@@ -333,7 +333,7 @@ All commands and flags: [shrinkee.com/docs/cli](https://shrinkee.com/docs/cli).
 
 ## Pricing
 
-From $2.95 per 1,000 images (graduated), and at least $5 per billing period. A payment card is required. Details on [shrinkee.com/pricing](https://shrinkee.com/pricing).
+From 2.95 USD per 1,000 images (graduated), and at least 5 USD per billing period. A payment card is required. Details on [shrinkee.com/pricing](https://shrinkee.com/pricing).
 
 ## Help
 
